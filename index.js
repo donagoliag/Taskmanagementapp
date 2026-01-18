@@ -921,6 +921,10 @@ app.delete('/tasks/:id/attachments/:attId', (req, res) => {
   res.send('Pièce jointe supprimée');
 });
 
-// Démarrer serveur
+
+// Démarrer le serveur (Render utilise process.env.PORT)
 const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => console.log(`API démarrée sur http://localhost:${PORT}`));
+app.listen(PORT, () => {
+  console.log(`✅ Server running on http://localhost:${PORT}`);
+});
+
