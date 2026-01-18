@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow - Gestion de Tâches</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        :root {
+            --mirror-bg: rgba(0, 0, 0, 0.5);
+            --mirror-border: rgba(255, 255, 255, 0.15);
+            --mirror-hover: rgba(255, 255, 255, 0.08);
+            --text-main: #ffffff;
+            --text-dim: rgba(255, 255, 255, 0.8);
+            --priority-urgente: #ff3b30;
+            --priority-haute: #ff9500;
+            --priority-moyenne: #ffcc00;
+            --priority-basse: #34c759;
+            --status-afaire: #8bbff7;
+            --status-encours: #ff9500;
+            --status-terminee: #34c759;
+            --status-enretard: #ff3b30;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), 
+                        url('image1.jpg') no-repeat center center fixed;
+            background-size: cover;
+            min-height: 100vh;
+            color: var(--text-main);
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        .mirror {
+            background: var(--mirror-bg);
+            backdrop-filter: blur(12px) saturate(160%);
+            -webkit-backdrop-filter: blur(12px) saturate(160%);
+            border: 1px solid var(--mirror-border);
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .mirror:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 280px;
+            margin: 20px;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 40px);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 45px;
+        }
+
+        .logo-icon {
+            width: 42px;
+            height: 42px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.2rem;
+        }
+
+        .logo-text {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            padding: 16px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--mirror-border);
+        }
+
+        .stat-card h4 {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .value {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .nav-links {
+            list-style: none;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 14px 18px;
+            border-radius: 14px;
+            cursor: pointer;
+            color: var(--text-dim);
+            transition: all 0.3s ease;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .nav-item i {
+            font-size: 16px;
+            width: 20px;
+        }
+
+        .nav-item:hover {
+            background: var(--mirror-hover);
+            color: var(--text-main);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+        }
+
+        /* MAIN CONTENT */
+        .main-wrapper {
+            flex: 1;
+            padding: 40px 40px 40px 0;
+            overflow-y: auto;
+            height: 100vh;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 35px;
+        }
+
+        .page-title h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+        }
+
+        .page-title p {
+            color: var(--text-dim);
+            font-size: 15px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            background: var(--mirror-bg);
+            border: 1px solid var(--mirror-border);
+            backdrop-filter: blur(5px);
+            color: white;
+            padding: 12px 22px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-primary {
+            background: white;
+            color: black;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        /* STATUS DROPDOWN */
+        .status-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .status-btn {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .status-btn.afaire {
+            background: rgba(0, 122, 255, 0.15);
+            border-color: var(--status-afaire);
+            color: var(--status-afaire);
+        }
+
+        .status-btn.encours {
+            background: rgba(255, 149, 0, 0.15);
+            border-color: var(--status-encours);
+            color: var(--status-encours);
+        }
+
+        .status-btn.terminee {
+            background: rgba(52, 199, 89, 0.15);
+            border-color: var(--status-terminee);
+            color: var(--status-terminee);
+        }
+
+        .status-btn.enretard {
+            background: rgba(255, 59, 48, 0.15);
+            border-color: var(--status-enretard);
+            color: var(--status-enretard);
+        }
+
+        .status-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            background: rgba(20, 20, 20, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 12px;
+            border: 1px solid var(--mirror-border);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            padding: 8px;
+            min-width: 180px;
+            display: none;
+            z-index: 100;
+        }
+
+        .status-menu.show {
+            display: block;
+        }
+
+        .status-option {
+            padding: 10px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .status-option:last-child {
+            margin-bottom: 0;
+        }
+
+        .status-option.afaire {
+            color: var(--status-afaire);
+        }
+
+        .status-option.encours {
+            color: var(--status-encours);
+        }
+
+        .status-option.terminee {
+            color: var(--status-terminee);
+        }
+
+        .status-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* FILTERS */
+        .filters-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px;
+            border-radius: 12px;
+            border: 1px solid var(--mirror-border);
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            color: var(--text-dim);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-btn:hover {
+            color: var(--text-main);
+        }
+
+        .filter-btn.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+        }
+
+        .search-box {
+            flex: 1;
+            max-width: 400px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 16px 12px 44px;
+            border-radius: 12px;
+            border: 1px solid var(--mirror-border);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .search-input::placeholder {
+            color: var(--text-dim);
+        }
+
+        .search-input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-dim);
+        }
+
+        /* TASK CARDS */
+        .tasks-container {
+            display: grid;
+            gap: 20px;
+        }
+
+        .task-card {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .task-header {
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .task-main {
+            flex: 1;
+        }
+
+        .task-title-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .task-checkbox {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .task-checkbox:hover {
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        .task-checkbox.checked {
+            background: var(--status-terminee);
+            border-color: var(--status-terminee);
+        }
+
+        .task-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .task-title.completed {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        .task-description {
+            color: var(--text-dim);
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .task-meta {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .task-meta span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: 1px solid var(--mirror-border);
+            background: rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            color: var(--text-main);
+        }
+
+        .btn-icon:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .btn-delete {
+            background: rgba(255, 59, 48, 0.1);
+            border-color: rgba(255, 59, 48, 0.2);
+            color: #ff6b6b;
+        }
+
+        .btn-delete:hover {
+            background: rgba(255, 59, 48, 0.2);
+        }
+
+        /* BADGES */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-priority {
+            border: 1px solid;
+        }
+
+        .badge-priority.urgente {
+            background: rgba(255, 59, 48, 0.15);
+            border-color: var(--priority-urgente);
+            color: var(--priority-urgente);
+        }
+
+        .badge-priority.haute {
+            background: rgba(255, 149, 0, 0.15);
+            border-color: var(--priority-haute);
+            color: var(--priority-haute);
+        }
+
+        .badge-priority.moyenne {
+            background: rgba(255, 204, 0, 0.15);
+            border-color: var(--priority-moyenne);
+            color: var(--priority-moyenne);
+        }
+
+        .badge-priority.basse {
+            background: rgba(52, 199, 89, 0.15);
+            border-color: var(--priority-basse);
+            color: var(--priority-basse);
+        }
+
+        .badge-status {
+            border: 1px solid;
+        }
+
+        .badge-status.afaire {
+            background: rgba(0, 122, 255, 0.15);
+            border-color: var(--status-afaire);
+            color: var(--status-afaire);
+        }
+
+        .badge-status.encours {
+            background: rgba(255, 149, 0, 0.15);
+            border-color: var(--status-encours);
+            color: var(--status-encours);
+        }
+
+        .badge-status.terminee {
+            background: rgba(52, 199, 89, 0.15);
+            border-color: var(--status-terminee);
+            color: var(--status-terminee);
+        }
+
+        .badge-status.enretard {
+            background: rgba(255, 59, 48, 0.15);
+            border-color: var(--status-enretard);
+            color: var(--status-enretard);
+        }
+
+        .badge-alert {
+            background: rgba(255, 59, 48, 0.2);
+            color: #ff3b30;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .badge-categorie {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+        }
+
+        /* SUBTASKS */
+        .subtasks-section {
+            padding: 0 24px 20px;
+            border-top: 1px solid var(--mirror-border);
+        }
+
+        .subtasks-header {
+            padding: 16px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .subtasks-header h4 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-dim);
+        }
+
+        .subtask-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .subtask-item:last-child {
+            border-bottom: none;
+        }
+
+        .subtask-title {
+            flex: 1;
+            font-size: 14px;
+        }
+
+        .subtask-title.completed {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        /* ATTACHMENTS */
+        .attachments-section {
+            padding: 0 24px 20px;
+            border-top: 1px solid var(--mirror-border);
+        }
+
+        .attachments-header {
+            padding: 16px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .attachments-header h4 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-dim);
+        }
+
+        .attachment-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .attachment-icon {
+            width: 32px;
+            height: 32px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .attachment-name {
+            flex: 1;
+            font-size: 13px;
+        }
+
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid var(--mirror-border);
+            width: 90%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--mirror-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .btn-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--mirror-border);
+            background: rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            color: var(--text-main);
+        }
+
+        .btn-close:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+
+        .form-input,
+        .form-textarea,
+        .form-select {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--mirror-border);
+            background: rgba(255, 255, 255, 0.05);
+            font-size: 14px;
+            transition: all 0.2s ease;
+            color: var(--text-main);
+            font-family: inherit;
+        }
+
+        .form-select option {
+            background: rgba(20, 20, 20, 0.95);
+            color: var(--text-main);
+            padding: 10px;
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-input::placeholder,
+        .form-textarea::placeholder {
+            color: var(--text-dim);
+        }
+
+        .form-input:focus,
+        .form-textarea:focus,
+        .form-select:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .modal-footer {
+            padding: 24px;
+            border-top: 1px solid var(--mirror-border);
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        /* TOAST NOTIFICATION */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(20px);
+            border-radius: 12px;
+            border: 1px solid var(--mirror-border);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 2000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.success {
+            border-color: var(--status-terminee);
+        }
+
+        .toast.error {
+            border-color: var(--status-enretard);
+        }
+
+        .toast-icon {
+            font-size: 20px;
+        }
+
+        .toast.success .toast-icon {
+            color: var(--status-terminee);
+        }
+
+        .toast.error .toast-icon {
+            color: var(--status-enretard);
+        }
+
+        /* EMPTY STATE */
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--text-dim);
+        }
+
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            margin-bottom: 12px;
+            color: var(--text-main);
+        }
+
+        .empty-state p {
+            font-size: 15px;
+            margin-bottom: 24px;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: calc(100% - 40px);
+                height: auto;
+                margin: 20px 20px 0;
+                padding: 20px;
+            }
+
+            .main-wrapper {
+                padding: 20px;
+                height: auto;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            .filters-bar {
+                flex-direction: column;
+            }
+
+            .search-box {
+                max-width: 100%;
+            }
+
+            .task-header {
+                flex-direction: column;
+            }
+
+            .task-actions {
+                width: 100%;
+                justify-content: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <aside class="sidebar mirror">
+        <div class="logo-area">
+            <div class="logo-icon">TF</div>
+            <h2 class="logo-text">TaskFlow</h2>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h4>Total</h4>
+                <div class="value" id="statTotal">0</div>
+            </div>
+            <div class="stat-card">
+                <h4>En cours</h4>
+                <div class="value" id="statEnCours">0</div>
+            </div>
+            <div class="stat-card">
+                <h4>Terminées</h4>
+                <div class="value" id="statTerminees">0</div>
+            </div>
+            <div class="stat-card">
+                <h4>En retard</h4>
+                <div class="value" id="statEnRetard">0</div>
+            </div>
+        </div>
+
+        <nav class="nav-links">
+            <div class="nav-item active" data-filter="all">
+                <i class="fas fa-list"></i>
+                <span>Toutes les tâches</span>
+            </div>
+            <div class="nav-item" data-filter="AFaire">
+                <i class="fas fa-circle"></i>
+                <span>À faire</span>
+            </div>
+            <div class="nav-item" data-filter="EnCours">
+                <i class="fas fa-spinner"></i>
+                <span>En cours</span>
+            </div>
+            <div class="nav-item" data-filter="Terminee">
+                <i class="fas fa-check-circle"></i>
+                <span>Terminées</span>
+            </div>
+            <div class="nav-item" data-filter="EnRetard">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>En retard</span>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-wrapper">
+        <!-- HEADER -->
+        <header class="header">
+            <div class="page-title">
+                <h1>Mes Tâches</h1>
+                <p>Gérez vos tâches avec efficacité</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-primary" id="btnAddTask">
+                    <i class="fas fa-plus"></i>
+                    Nouvelle tâche
+                </button>
+            </div>
+        </header>
+
+        <!-- FILTERS -->
+        <div class="filters-bar">
+            <div class="filter-group mirror">
+                <button class="filter-btn active" data-priority="all">Toutes</button>
+                <button class="filter-btn" data-priority="Urgente">Urgente</button>
+                <button class="filter-btn" data-priority="Haute">Haute</button>
+                <button class="filter-btn" data-priority="Moyenne">Moyenne</button>
+                <button class="filter-btn" data-priority="Basse">Basse</button>
+            </div>
+
+            <div class="filter-group mirror">
+                <button class="filter-btn active" data-categorie="all">Toutes</button>
+                <button class="filter-btn" data-categorie="Travail">Travail</button>
+                <button class="filter-btn" data-categorie="Etudes">Études</button>
+                <button class="filter-btn" data-categorie="Personnel">Personnel</button>
+                <button class="filter-btn" data-categorie="Loisirs">Loisirs</button>
+            </div>
+
+            <div class="filter-group mirror date-filter">
+                <label><i class="fas fa-calendar"></i> Recherche sur une période</label>
+                <div class="date-inputs">
+                    <input type="date" class="form-input" id="filterDateDebut" placeholder="Date début" style="width: auto; padding: 10px 14px;">
+                    <span style="color: var(--text-dim);">à</span>
+                    <input type="date" class="form-input" id="filterDateFin" placeholder="Date fin" style="width: auto; padding: 10px 14px;">
+                    <button class="filter-btn" id="clearDateFilter" style="display: none;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="search-box">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="search-input mirror" id="searchInput" placeholder="Rechercher une tâche...">
+            </div>
+        </div>
+
+        <!-- TASKS LIST -->
+        <div class="tasks-container" id="tasksList">
+            <!-- Tasks will be rendered here -->
+        </div>
+    </main>
+
+    <!-- MODAL ADD/EDIT TASK -->
+    <div class="modal" id="modalTask">
+        <div class="modal-content mirror">
+            <div class="modal-header">
+                <h2 id="modalTaskTitle">Nouvelle tâche</h2>
+                <button class="btn-close" id="closeModalTask">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="formTask">
+                    <div class="form-group">
+                        <label>Titre *</label>
+                        <input type="text" class="form-input" id="taskTitre" placeholder="Ex: Finaliser le rapport" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea class="form-textarea" id="taskDescription" placeholder="Ajoutez une description..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Date et heure d'échéance</label>
+                        <input type="datetime-local" class="form-input" id="taskDeadline">
+                    </div>
+                    <div class="form-group">
+                        <label>Catégorie</label>
+                        <select class="form-select" id="taskCategorie">
+                            <option value="">Sélectionner...</option>
+                            <option value="Travail">Travail</option>
+                            <option value="Etudes">Études</option>
+                            <option value="Personnel">Personnel</option>
+                            <option value="Loisirs">Loisirs</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Priorité</label>
+                        <select class="form-select" id="taskPriorite">
+                            <option value="">Auto (basée sur deadline)</option>
+                            <option value="Urgente">Urgente</option>
+                            <option value="Haute">Haute</option>
+                            <option value="Moyenne">Moyenne</option>
+                            <option value="Basse">Basse</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="statutGroup" style="display: none;">
+                        <label>Statut</label>
+                        <select class="form-select" id="taskStatut">
+                            <option value="AFaire">À faire</option>
+                            <option value="EnCours">En cours</option>
+                            <option value="Terminee">Terminée</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" id="cancelModalTask">Annuler</button>
+                <button class="btn btn-primary" id="saveTask">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ADD SUBTASK -->
+    <div class="modal" id="modalSubtask">
+        <div class="modal-content mirror">
+            <div class="modal-header">
+                <h2>Ajouter une sous-tâche</h2>
+                <button class="btn-close" id="closeModalSubtask">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="formSubtask">
+                    <div class="form-group">
+                        <label>Titre *</label>
+                        <input type="text" class="form-input" id="subtaskTitre" placeholder="Ex: Relire le document" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea class="form-textarea" id="subtaskDescription" placeholder="Description optionnelle..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Échéance</label>
+                        <input type="datetime-local" class="form-input" id="subtaskDeadline">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" id="cancelModalSubtask">Annuler</button>
+                <button class="btn btn-primary" id="saveSubtask">Ajouter</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div class="toast" id="toast">
+        <i class="toast-icon fas fa-check-circle"></i>
+        <span id="toastMessage">Message</span>
+    </div>
+
+    <script>
+        // API Configuration
+        const API_URL = 'http://localhost:4000';
+        
+        // State
+        let tasks = [];
+        let currentFilter = { statut: 'all', priorite: 'all', categorie: 'all', search: '', dateDebut: null, dateFin: null };
+        let editingTaskId = null;
+        let currentTaskForSubtask = null;
+
+        // Initialize
+        $(document).ready(function() {
+            loadTasks();
+            setupEventListeners();
+        });
+
+        // Load tasks from API
+        async function loadTasks() {
+            try {
+                const response = await fetch(`${API_URL}/tasks`);
+                if (!response.ok) throw new Error('Erreur de chargement');
+                tasks = await response.json();
+                renderTasks();
+                updateStats();
+            } catch (error) {
+                showToast('Erreur de connexion à l\'API', 'error');
+                console.error(error);
+            }
+        }
+
+        // Render tasks
+        function renderTasks() {
+            const container = $('#tasksList');
+            
+            // Apply filters
+            let filtered = tasks.filter(task => {
+                const matchStatut = currentFilter.statut === 'all' || 
+                    (task.statut && task.statut.includes(currentFilter.statut));
+                const matchPriorite = currentFilter.priorite === 'all' || 
+                    (task.priorite && task.priorite.includes(currentFilter.priorite));
+                const matchCategorie = currentFilter.categorie === 'all' || 
+                    (task.categorie && task.categorie.includes(currentFilter.categorie));
+                const matchSearch = !currentFilter.search || 
+                    task.titre.toLowerCase().includes(currentFilter.search.toLowerCase()) ||
+                    (task.description && task.description.toLowerCase().includes(currentFilter.search.toLowerCase()));
+                
+                // Date filter
+                let matchDate = true;
+                if (task.deadline) {
+                    const taskDate = new Date(task.deadline);
+                    if (currentFilter.dateDebut) {
+                        const debut = new Date(currentFilter.dateDebut);
+                        if (taskDate < debut) matchDate = false;
+                    }
+                    if (currentFilter.dateFin) {
+                        const fin = new Date(currentFilter.dateFin);
+                        fin.setHours(23, 59, 59, 999);
+                        if (taskDate > fin) matchDate = false;
+                    }
+                }
+                
+                return matchStatut && matchPriorite && matchCategorie && matchSearch && matchDate;
+            });
+
+            if (filtered.length === 0) {
+                container.html(`
+                    <div class="empty-state mirror">
+                        <i class="fas fa-tasks"></i>
+                        <h3>Aucune tâche</h3>
+                        <p>Commencez par créer votre première tâche</p>
+                        <button class="btn btn-primary" onclick="openAddTaskModal()">
+                            <i class="fas fa-plus"></i>
+                            Créer une tâche
+                        </button>
+                    </div>
+                `);
+                return;
+            }
+
+            container.html(filtered.map(task => renderTaskCard(task)).join(''));
+        }
+
+        // Render single task card
+        function renderTaskCard(task) {
+            const priorite = task.priorite ? task.priorite.split('#')[1] : 'Moyenne';
+            const statut = task.statut ? task.statut.split('#')[1] : 'AFaire';
+            const categorie = task.categorie ? task.categorie.split('#')[1] : '';
+            const isCompleted = task.estTerminee;
+            
+            const deadline = task.deadline ? new Date(task.deadline) : null;
+            const deadlineStr = deadline ? 
+                `${deadline.toLocaleDateString('fr-FR')} à ${deadline.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})}` : 
+                'Aucune';
+
+            const alertBadge = task.alert === 'overdue' ? 
+                '<span class="badge badge-alert"><i class="fas fa-exclamation-triangle"></i> En retard</span>' :
+                task.alert === 'due-soon' ? 
+                '<span class="badge badge-alert"><i class="fas fa-clock"></i> Bientôt</span>' : '';
+
+            const statutText = statut === 'AFaire' ? 'À faire' : statut;
+            const statutClass = statut.toLowerCase();
+
+            return `
+                <div class="task-card mirror" data-task-id="${task.id}">
+                    <div class="task-header">
+                        <div class="task-main">
+                            <div class="task-title-row">
+                                <div class="task-checkbox ${isCompleted ? 'checked' : ''}" 
+                                     onclick="toggleComplete('${task.id}', ${!isCompleted})">
+                                    ${isCompleted ? '<i class="fas fa-check"></i>' : ''}
+                                </div>
+                                <h3 class="task-title ${isCompleted ? 'completed' : ''}">${task.titre}</h3>
+                            </div>
+                            ${task.description ? `<p class="task-description">${task.description}</p>` : ''}
+                            <div class="task-meta">
+                                <span class="badge badge-priority ${priorite.toLowerCase()}">
+                                    <i class="fas fa-flag"></i> ${priorite}
+                                </span>
+                                <div class="status-dropdown" onclick="toggleStatusMenu(event, '${task.id}')">
+                                    <span class="status-btn ${statutClass}">
+                                        <i class="fas fa-circle"></i> ${statutText}
+                                        <i class="fas fa-chevron-down" style="font-size: 10px;"></i>
+                                    </span>
+                                    <div class="status-menu" id="status-menu-${task.id}">
+                                        <div class="status-option afaire" onclick="changeStatus(event, '${task.id}', 'AFaire')">
+                                            <i class="fas fa-circle"></i> À faire
+                                        </div>
+                                        <div class="status-option encours" onclick="changeStatus(event, '${task.id}', 'EnCours')">
+                                            <i class="fas fa-spinner"></i> En cours
+                                        </div>
+                                        <div class="status-option terminee" onclick="changeStatus(event, '${task.id}', 'Terminee')">
+                                            <i class="fas fa-check-circle"></i> Terminée
+                                        </div>
+                                    </div>
+                                </div>
+                                ${categorie ? `<span class="badge badge-categorie"><i class="fas fa-tag"></i> ${categorie}</span>` : ''}
+                                ${alertBadge}
+                                <span><i class="fas fa-calendar"></i> ${deadlineStr}</span>
+                                ${task.subTasks && task.subTasks.length > 0 ? 
+                                    `<span><i class="fas fa-list"></i> ${task.subTasks.length} sous-tâche(s)</span>` : ''}
+                                ${task.attachments && task.attachments.length > 0 ? 
+                                    `<span><i class="fas fa-paperclip"></i> ${task.attachments.length} fichier(s)</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="task-actions">
+                            <button class="btn-icon" onclick="addSubtask('${task.id}')" title="Ajouter sous-tâche">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <button class="btn-icon" onclick="editTask('${task.id}')" title="Modifier">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn-icon btn-delete" onclick="deleteTask('${task.id}')" title="Supprimer">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    ${task.subTasks && task.subTasks.length > 0 ? `
+                        <div class="subtasks-section">
+                            <div class="subtasks-header">
+                                <h4><i class="fas fa-list"></i> Sous-tâches (${task.subTasks.length})</h4>
+                            </div>
+                            ${task.subTasks.map(st => `
+                                <div class="subtask-item">
+                                    <div class="task-checkbox">
+                                        <i class="fas fa-circle" style="font-size: 6px;"></i>
+                                    </div>
+                                    <span class="subtask-title">${st}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                    
+                    ${task.attachments && task.attachments.length > 0 ? `
+                        <div class="attachments-section">
+                            <div class="attachments-header">
+                                <h4><i class="fas fa-paperclip"></i> Pièces jointes (${task.attachments.length})</h4>
+                            </div>
+                            ${task.attachments.map(att => `
+                                <div class="attachment-item">
+                                    <div class="attachment-icon">
+                                        <i class="fas fa-file"></i>
+                                    </div>
+                                    <span class="attachment-name">${att.filename || 'Fichier'}</span>
+                                    <button class="btn-icon btn-delete" onclick="deleteAttachment('${task.id}', '${att.id}')">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        // Update statistics
+        function updateStats() {
+            $('#statTotal').text(tasks.length);
+            $('#statEnCours').text(tasks.filter(t => t.statut && t.statut.includes('EnCours')).length);
+            $('#statTerminees').text(tasks.filter(t => t.estTerminee).length);
+            $('#statEnRetard').text(tasks.filter(t => t.statut && t.statut.includes('EnRetard')).length);
+        }
+
+        // Event Listeners Setup
+        function setupEventListeners() {
+            // Navigation filters
+            $('.nav-item').on('click', function() {
+                $('.nav-item').removeClass('active');
+                $(this).addClass('active');
+                const filter = $(this).data('filter');
+                currentFilter.statut = filter || 'all';
+                renderTasks();
+            });
+
+            // Priority filters
+            $('[data-priority]').on('click', function() {
+                $('[data-priority]').removeClass('active');
+                $(this).addClass('active');
+                currentFilter.priorite = $(this).data('priority');
+                renderTasks();
+            });
+
+            // Category filters
+            $('[data-categorie]').on('click', function() {
+                $('[data-categorie]').removeClass('active');
+                $(this).addClass('active');
+                currentFilter.categorie = $(this).data('categorie');
+                renderTasks();
+            });
+
+            // Search
+            $('#searchInput').on('input', function() {
+                currentFilter.search = $(this).val();
+                renderTasks();
+            });
+
+            // Date filters
+            $('#filterDateDebut, #filterDateFin').on('change', function() {
+                currentFilter.dateDebut = $('#filterDateDebut').val();
+                currentFilter.dateFin = $('#filterDateFin').val();
+                
+                if (currentFilter.dateDebut || currentFilter.dateFin) {
+                    $('#clearDateFilter').show();
+                } else {
+                    $('#clearDateFilter').hide();
+                }
+                
+                renderTasks();
+            });
+
+            $('#clearDateFilter').on('click', function() {
+                $('#filterDateDebut').val('');
+                $('#filterDateFin').val('');
+                currentFilter.dateDebut = null;
+                currentFilter.dateFin = null;
+                $(this).hide();
+                renderTasks();
+            });
+
+            // Modal controls
+            $('#btnAddTask').on('click', openAddTaskModal);
+            $('#closeModalTask, #cancelModalTask').on('click', () => $('#modalTask').removeClass('show'));
+            $('#closeModalSubtask, #cancelModalSubtask').on('click', () => $('#modalSubtask').removeClass('show'));
+            
+            // Save task
+            $('#saveTask').on('click', saveTask);
+            $('#saveSubtask').on('click', saveSubtask);
+            
+            // Close status menu when clicking outside
+            $(document).on('click', function(e) {
+                if (!$(e.target).closest('.status-dropdown').length) {
+                    $('.status-menu').removeClass('show');
+                }
+            });
+        }
+
+        // Open modal for new task
+        function openAddTaskModal() {
+            editingTaskId = null;
+            $('#modalTaskTitle').text('Nouvelle tâche');
+            $('#formTask')[0].reset();
+            $('#statutGroup').hide(); // Cacher le statut pour nouvelle tâche
+            $('#modalTask').addClass('show');
+        }
+
+        // Edit task
+        async function editTask(taskId) {
+            try {
+                const response = await fetch(`${API_URL}/tasks/${encodeURIComponent(taskId)}`);
+                if (!response.ok) throw new Error('Tâche non trouvée');
+                
+                const task = await response.json();
+                editingTaskId = taskId;
+                
+                $('#modalTaskTitle').text('Modifier la tâche');
+                $('#taskTitre').val(task.titre);
+                $('#taskDescription').val(task.description || '');
+                $('#taskDeadline').val(task.deadline ? task.deadline.slice(0, 16) : '');
+                
+                const categorie = task.categorie ? task.categorie.split('#')[1] : '';
+                const priorite = task.priorite ? task.priorite.split('#')[1] : '';
+                const statut = task.statut ? task.statut.split('#')[1] : 'AFaire';
+                
+                $('#taskCategorie').val(categorie);
+                $('#taskPriorite').val(priorite);
+                $('#taskStatut').val(statut);
+                
+                $('#statutGroup').show(); // Montrer le statut pour modification
+                $('#modalTask').addClass('show');
+            } catch (error) {
+                showToast('Erreur de chargement de la tâche', 'error');
+            }
+        }
+
+        // Save task
+        async function saveTask() {
+            const titre = $('#taskTitre').val().trim();
+            if (!titre) {
+                showToast('Le titre est obligatoire', 'error');
+                return;
+            }
+
+            const taskData = {
+                titre,
+                description: $('#taskDescription').val().trim(),
+                deadline: $('#taskDeadline').val() || null,
+                categorie: $('#taskCategorie').val() || null,
+                priorite: $('#taskPriorite').val() || null
+            };
+
+            // Ajouter le statut seulement si on modifie (quand le champ est visible)
+            if (editingTaskId && $('#statutGroup').is(':visible')) {
+                taskData.statut = $('#taskStatut').val() || 'AFaire';
+            }
+
+            try {
+                const url = editingTaskId ? 
+                    `${API_URL}/tasks/${encodeURIComponent(editingTaskId)}` : 
+                    `${API_URL}/tasks`;
+                const method = editingTaskId ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(taskData)
+                });
+
+                if (!response.ok) throw new Error('Erreur de sauvegarde');
+
+                showToast(editingTaskId ? 'Tâche modifiée' : 'Tâche créée', 'success');
+                $('#modalTask').removeClass('show');
+                loadTasks();
+            } catch (error) {
+                showToast('Erreur de sauvegarde', 'error');
+                console.error(error);
+            }
+        }
+
+        // Toggle task completion
+        async function toggleComplete(taskId, shouldComplete) {
+            try {
+                const endpoint = shouldComplete ? 'complete' : 'in-progress';
+                const response = await fetch(`${API_URL}/tasks/${encodeURIComponent(taskId)}/${endpoint}`, {
+                    method: 'PATCH'
+                });
+
+                if (!response.ok) throw new Error('Erreur');
+                
+                showToast(shouldComplete ? 'Tâche marquée comme terminée' : 'Tâche remise en cours', 'success');
+                loadTasks();
+            } catch (error) {
+                showToast('Erreur', 'error');
+            }
+        }
+
+        // Toggle status menu
+        function toggleStatusMenu(event, taskId) {
+            event.stopPropagation();
+            const menu = $(`#status-menu-${taskId}`);
+            $('.status-menu').not(menu).removeClass('show');
+            menu.toggleClass('show');
+        }
+
+        // Change status
+        async function changeStatus(event, taskId, newStatut) {
+            event.stopPropagation();
+            
+            try {
+                const response = await fetch(`${API_URL}/tasks/${encodeURIComponent(taskId)}/status`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        statut: newStatut,
+                        estTerminee: newStatut === 'Terminee'
+                    })
+                });
+
+                if (!response.ok) throw new Error('Erreur');
+                
+                $('.status-menu').removeClass('show');
+                showToast('Statut mis à jour', 'success');
+                loadTasks();
+            } catch (error) {
+                showToast('Erreur de mise à jour', 'error');
+            }
+        }
+
+        // Delete task
+        async function deleteTask(taskId) {
+            if (!confirm('Supprimer cette tâche ?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/tasks/${encodeURIComponent(taskId)}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) throw new Error('Erreur de suppression');
+                
+                showToast('Tâche supprimée', 'success');
+                loadTasks();
+            } catch (error) {
+                showToast('Erreur de suppression', 'error');
+            }
+        }
+
+        // Add subtask
+        function addSubtask(taskId) {
+            currentTaskForSubtask = taskId;
+            $('#formSubtask')[0].reset();
+            $('#modalSubtask').addClass('show');
+        }
+
+        // Save subtask
+        async function saveSubtask() {
+            const titre = $('#subtaskTitre').val().trim();
+            if (!titre) {
+                showToast('Le titre est obligatoire', 'error');
+                return;
+            }
+
+            const subtaskData = {
+                titre,
+                description: $('#subtaskDescription').val().trim(),
+                deadline: $('#subtaskDeadline').val() || null
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/tasks/${encodeURIComponent(currentTaskForSubtask)}/subtasks`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(subtaskData)
+                });
+
+                if (!response.ok) throw new Error('Erreur');
+                
+                showToast('Sous-tâche ajoutée', 'success');
+                $('#modalSubtask').removeClass('show');
+                loadTasks();
+            } catch (error) {
+                showToast('Erreur', 'error');
+            }
+        }
+
+        // Delete attachment
+        async function deleteAttachment(taskId, attId) {
+            if (!confirm('Supprimer cette pièce jointe ?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/tasks/${encodeURIComponent(taskId)}/attachments/${encodeURIComponent(attId)}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) throw new Error('Erreur');
+                
+                showToast('Pièce jointe supprimée', 'success');
+                loadTasks();
+            } catch (error) {
+                showToast('Erreur', 'error');
+            }
+        }
+
+        // Show toast notification
+        function showToast(message, type = 'success') {
+            const toast = $('#toast');
+            const icon = toast.find('.toast-icon');
+            
+            toast.removeClass('success error');
+            toast.addClass(type);
+            
+            icon.removeClass('fa-check-circle fa-exclamation-circle');
+            icon.addClass(type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle');
+            
+            $('#toastMessage').text(message);
+            toast.addClass('show');
+            
+            setTimeout(() => {
+                toast.removeClass('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

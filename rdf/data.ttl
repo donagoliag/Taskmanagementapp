@@ -1,0 +1,142 @@
+@prefix : <#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#>.
+
+<> a owl:Ontology.
+
+:AFaire a :StatutTache, owl:NamedIndividual.
+
+:appartientA
+    a owl:FunctionalProperty, owl:ObjectProperty;
+    rdfs:domain :Tache;
+    rdfs:range :Categorie.
+:aPriorite
+    a owl:FunctionalProperty, owl:ObjectProperty;
+    rdfs:domain :Tache;
+    rdfs:range :Priorite.
+:assigneA
+    a owl:FunctionalProperty, owl:ObjectProperty;
+    rdfs:domain :Tache;
+    rdfs:range :Utilisateur.
+:aStatut
+    a owl:FunctionalProperty, owl:ObjectProperty;
+    rdfs:domain :Tache;
+    rdfs:range :StatutTache.
+:Basse a :Priorite, owl:NamedIndividual.
+
+:Categorie a owl:Class.
+
+:couleur a owl:DatatypeProperty; rdfs:domain :Categorie; rdfs:range xsd:string.
+
+:creePar a owl:ObjectProperty; rdfs:domain :Tache; rdfs:range :Utilisateur.
+
+:dateCreation a owl:DatatypeProperty; rdfs:domain :Tache; rdfs:range xsd:dateTime.
+
+:deadline a owl:DatatypeProperty; rdfs:domain :Tache; rdfs:range xsd:dateTime.
+
+:description a owl:DatatypeProperty; rdfs:domain :Tache; rdfs:range xsd:string.
+
+:email a owl:DatatypeProperty; rdfs:domain :Utilisateur; rdfs:range xsd:string.
+
+:EnCours a :StatutTache, owl:NamedIndividual.
+
+:EnRetard a :StatutTache, owl:NamedIndividual.
+
+:estTerminee a owl:DatatypeProperty; rdfs:domain :Tache; rdfs:range xsd:boolean.
+
+:Etudes a :Categorie, owl:NamedIndividual.
+
+:Haute a :Priorite, owl:NamedIndividual.
+
+:Loisirs a :Categorie, owl:NamedIndividual.
+
+:Moyenne a :Priorite, owl:NamedIndividual.
+
+:niveau a owl:DatatypeProperty; rdfs:domain :Priorite; rdfs:range xsd:string.
+
+:nomCategorie
+a owl:DatatypeProperty; rdfs:domain :Categorie; rdfs:range xsd:string.
+:nomUtilisateur
+a owl:DatatypeProperty; rdfs:domain :Utilisateur; rdfs:range xsd:string.
+:Personnel a :Categorie, owl:NamedIndividual.
+
+:Priorite a owl:Class.
+
+:StatutTache a owl:Class.
+
+:Tache a owl:Class.
+
+:Tache_AEElQYKR
+    :appartientA :Travail;
+    :aPriorite :Basse;
+    :aStatut :AFaire;
+    :dateCreation "2026-01-18T21:19:00.036Z"^^xsd:dateTime;
+    :deadline "2026-03-11T22:18"^^xsd:dateTime;
+    :description "ffgdgdfgd";
+    :estTerminee false;
+    :titre "je sas".
+:Tache_E1LJ1x0e
+    :appartientA :Personnel;
+    :aPriorite :Moyenne;
+    :aStatut :AFaire;
+    :dateCreation "2026-01-18T20:11:34.189Z"^^xsd:dateTime;
+    :description "";
+    :estTerminee false;
+    :titre "Acheter cadeau anniversaire".
+:Tache_jWu2irWH
+    :appartientA :Travail;
+    :aPriorite :Urgente;
+    :aStatut :EnRetard;
+    :dateCreation "2026-01-18T20:33:17.071Z"^^xsd:dateTime;
+    :deadline "2026-01-05T22:32"^^xsd:dateTime;
+    :description "J'ai fini";
+    :estTerminee false;
+    :titre "Finir Tp".
+:Tache_POgGtEGC
+    :appartientA :Personnel;
+    :aPriorite :Moyenne;
+    :aStatut :AFaire;
+    :dateCreation "2026-01-18T20:11:36.325Z"^^xsd:dateTime;
+    :description "";
+    :estTerminee false;
+    :titre "Acheter cadeau anniversaire".
+:Tache_QkMfGJwX
+    :appartientA :Etudes;
+    :aPriorite :Urgente;
+    :aStatut :EnRetard;
+    :dateCreation "2026-01-18T21:21:06.614Z"^^xsd:dateTime;
+    :deadline "2026-01-12T22:20"^^xsd:dateTime;
+    :description "fefabdjfje fe";
+    :estTerminee false;
+    :titre "rgnejrgbrjegvfdvfdgvf".
+:Tache_WeP-sMOS
+    :appartientA :Personnel;
+    :aPriorite :Urgente;
+    :aStatut :EnRetard;
+    :dateCreation "2026-01-18T20:35:02.375Z"^^xsd:dateTime;
+    :deadline "2026-01-18T12:34"^^xsd:dateTime;
+    :description "Je pars";
+    :estTerminee false;
+    :titre "Partie".
+:Tache_yRCtW1Su
+    :appartientA :Travail;
+    :aPriorite :Urgente;
+    :aStatut :EnRetard;
+    :dateCreation "2026-01-18T21:19:49.013Z"^^xsd:dateTime;
+    :deadline "2025-12-24T22:19"^^xsd:dateTime;
+    :description "cdfdfdsf";
+    :estTerminee false;
+    :titre "fefefa".
+:Terminee a :StatutTache, owl:NamedIndividual.
+
+:titre a owl:DatatypeProperty; rdfs:domain :Tache; rdfs:range xsd:string.
+
+:Travail a :Categorie, owl:NamedIndividual.
+
+:Urgente a :Priorite, owl:NamedIndividual.
+
+:Utilisateur a owl:Class.
+
+:valeur a owl:DatatypeProperty; rdfs:domain :Priorite; rdfs:range xsd:integer.
+
